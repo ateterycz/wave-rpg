@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wave RPG</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="640"></canvas>
+
+  <!-- HUD (visible while playing) -->
+  <div id="hud" class="hidden">
+    <div id="hud-topleft">
+      <div class="bar-wrap">
+        <div id="hp-bar" class="bar hp"></div>
+        <span id="hp-text" class="bar-text"></span>
+      </div>
+      <div class="bar-wrap">
+        <div id="xp-bar" class="bar xp"></div>
+        <span id="xp-text" class="bar-text"></span>
+      </div>
+      <div id="hud-meta">
+        <span id="hud-wave"></span>
+        <span id="hud-money"></span>
+      </div>
+    </div>
+    <div id="stat-panel">
+      <div id="stat-job" class="stat-title"></div>
+      <table id="stat-table"></table>
+    </div>
+    <div id="inv-strip"></div>
+  </div>
+
+  <!-- Menu -->
+  <div id="menu-panel" class="panel">
+    <h1>Wave RPG</h1>
+    <p>WASD / arrows to move &middot; mouse to aim &middot; hold click to shoot</p>
+    <div id="menu-shards" class="shards hidden"></div>
+    <div class="menu-buttons">
+      <button id="start-btn" class="big">Start Game</button>
+      <button id="continue-btn" class="big hidden">Continue Run</button>
+      <button id="meta-btn" class="big" disabled>Meta Shop</button>
+      <button id="ach-btn" class="big">Achievements</button>
+    </div>
+    <div id="auth-box">
+      <div id="auth-forms">
+        <input id="auth-user" placeholder="username" autocomplete="username" maxlength="20">
+        <input id="auth-pass" type="password" placeholder="password (8+ chars)" autocomplete="current-password" maxlength="72">
+        <div class="row">
+          <button id="login-btn">Log in</button>
+          <button id="register-btn">Register</button>
+        </div>
+        <div id="auth-error" class="error"></div>
+      </div>
+      <div id="auth-status" class="hidden">
+        <span id="auth-name"></span>
+        <button id="logout-btn">Log out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Run setup (starting items + mutators) -->
+  <div id="setup-panel" class="panel hidden">
+    <h2>Run Setup</h2>
+    <h3>Starting items</h3>
+    <div id="setup-items" class="pick-list"></div>
+    <h3>Mutators</h3>
+    <div id="setup-mutators" class="pick-list"></div>
+    <p id="setup-warning" class="warning"></p>
+    <div class="row">
+      <button id="begin-btn" class="big">Begin Run</button>
+      <button id="setup-back-btn" class="big">Back</button>
+    </div>
+  </div>
+
+  <!-- Meta shop / meta inventory -->
+  <div id="meta-panel" class="panel hidden">
+    <h2>Meta Shop</h2>
+    <div id="meta-shards" class="shards"></div>
+    <div class="row">
+      <button id="tab-appearance" class="tab">Appearance</button>
+      <button id="tab-starting" class="tab">Starting Items</button>
+    </div>
+    <div id="meta-content"></div>
+    <button id="meta-back-btn" class="big">Back</button>
+  </div>
+
+  <!-- Achievements -->
+  <div id="ach-panel" class="panel hidden">
+    <h2>Achievements</h2>
+    <p id="ach-hint" class="hint hidden">Log in to track progress</p>
+    <div id="ach-list"></div>
+    <button id="ach-back-btn" class="big">Back</button>
+  </div>
+
+  <!-- Shop (between waves) -->
+  <div id="shop-panel" class="panel hidden">
+    <h2 id="shop-title">Shop</h2>
+    <div id="shop-money"></div>
+    <h3>For sale</h3>
+    <div id="shop-stock"></div>
+    <h3>Your inventory</h3>
+    <div id="shop-player-inv"></div>
+    <button id="next-wave-btn" class="big"></button>
+  </div>
+
+  <!-- Game over -->
+  <div id="gameover-panel" class="panel hidden">
+    <h2>Game Over</h2>
+    <div id="gameover-wave"></div>
+    <div id="gameover-submit"></div>
+    <div id="gameover-earned" class="shards"></div>
+    <h3>Leaderboard</h3>
+    <ol id="leaderboard"></ol>
+    <div class="row">
+      <button id="retry-btn" class="big">Play Again</button>
+      <button id="menu-btn" class="big">Menu</button>
+    </div>
+  </div>
+
+  <div id="tooltip" class="hidden"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

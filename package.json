@@ -1,0 +1,15 @@
+{
+  "name": "wave-rpg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wave-based top-down RPG: plain JS canvas client, Express + SQLite backend",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test server/api.test.js server/game-logic.test.mjs server/simulation.test.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.19.0"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "shardRate": 0.1,
+
+  "achievements": [
+    { "id": "first_blood", "name": "First Blood", "desc": "Clear wave 1", "criterion": { "type": "bestCleared", "value": 1 }, "shards": 3 },
+    { "id": "clear_5", "name": "Getting Serious", "desc": "Clear wave 5", "criterion": { "type": "bestCleared", "value": 5 }, "shards": 8, "unlocksMutator": "weak_enemies" },
+    { "id": "clear_10", "name": "Deep Waters", "desc": "Clear wave 10", "criterion": { "type": "bestCleared", "value": 10 }, "shards": 20, "unlocksMutator": "horde" },
+    { "id": "clear_15", "name": "Unstoppable", "desc": "Clear wave 15", "criterion": { "type": "bestCleared", "value": 15 }, "shards": 30 },
+    { "id": "tank_buster", "name": "Tank Buster", "desc": "Destroy 20 tanks", "criterion": { "type": "kills", "enemy": "tank", "value": 20 }, "shards": 15, "unlocksMutator": "turbo" },
+    { "id": "centurion", "name": "Centurion", "desc": "Destroy 100 enemies", "criterion": { "type": "killsTotal", "value": 100 }, "shards": 10, "unlocksMutator": "rich" },
+    { "id": "legion", "name": "Legion", "desc": "Destroy 500 enemies", "criterion": { "type": "killsTotal", "value": 500 }, "shards": 25 }
+  ],
+
+  "mutators": [
+    { "id": "weak_enemies", "name": "Glass Foes", "desc": "Enemies have half health", "effects": { "enemyHpMult": 0.5 } },
+    { "id": "horde", "name": "Horde", "desc": "Half again as many enemies per wave", "effects": { "countMult": 1.5 } },
+    { "id": "turbo", "name": "Turbo", "desc": "Enemies move 40% faster", "effects": { "enemySpeedMult": 1.4 } },
+    { "id": "rich", "name": "Gold Rush", "desc": "Enemies drop double money", "effects": { "moneyMult": 2 } }
+  ],
+
+  "metaCatalog": {
+    "appearance": [
+      { "id": "skin_crimson", "name": "Crimson", "color": "#d34a3a", "price": 5 },
+      { "id": "skin_emerald", "name": "Emerald", "color": "#3ad37a", "price": 5 },
+      { "id": "skin_gold", "name": "Gold", "color": "#d3b03a", "price": 10 },
+      { "id": "skin_violet", "name": "Violet", "color": "#a44ad3", "price": 10 }
+    ],
+    "startingItems": [
+      { "id": "start_iron_plate", "itemId": "iron_plate", "price": 12 },
+      { "id": "start_swift_boots", "itemId": "swift_boots", "price": 14 },
+      { "id": "start_sharp_rounds", "itemId": "sharp_rounds", "price": 16 },
+      { "id": "start_sage_focus", "itemId": "sage_focus", "price": 20 },
+      { "id": "start_piercing_tip", "itemId": "piercing_tip", "price": 40 }
+    ]
+  }
+}
