@@ -11,3 +11,17 @@ See `CONTEXT.md` for the domain glossary (use its canonical terms in code and co
 
 - `npm start` — run the server (binds loopback; override with `HOSTS`/`PORT` env vars)
 - `npm test` — full suite (API, game logic, headless gameplay simulation)
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature-slug>/` in this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default canonical labels, used as `Status:` lines in issue files (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
