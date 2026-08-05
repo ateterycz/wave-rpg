@@ -11,6 +11,7 @@ import { initHud, showHud, updateHud } from './hud.js';
 import { initInventoryView, hideTooltip } from './inventory-view.js';
 import { createShopStock, renderShop } from './shop.js';
 import { initTerrain, drawTerrain } from './terrain.js';
+import { criterionProgress, emptyCounters } from './criteria.js';
 import * as api from './api.js';
 
 const JOB_ID = 'gunner'; // v1: single job, auto-selected; a job picker slots in here
@@ -48,37 +49,40 @@ function setState(next) {
   hideTooltip();
 }
 
-const EMPTY_COUNTERS = { kills: {}, killsTotal: 0, bestCleared: 0 };
 const startingItemEntries = () =>
   (meta ? gd.metaCatalog.startingItems.filter(e => meta.owned.includes(e.id)) : []);
 const catalogItem = itemId => ITEMS.find(i => i.id === itemId);
 const mutatorDef = id => gd.mutators.find(m => m.id === id);
 
-function computeMods(mutatorIds) {
-  const mods = {};
+function computeMutatorEffects(mutatorIds) {
+  const effects = {};
   for (const id of mutatorIds) {
     for (const [key, mult] of Object.entries(mutatorDef(id)?.effects ?? {})) {
-      mods[key] = (mods[key] ?? 1) * mult;
+      effects[key] = (effects[key] ?? 1) * mult;
     }
   }
-  return mods;
+  return effects;
 }
 
 // ---------- run lifecycle ----------
 
-function newRunShell(mutatorIds) {
-  player = createPlayer(JOB_ID);
+function newRunShell(jobId, mutatorIds) {
+  player = createPlayer(jobId);
   initAttacks(player);
-  const skin = gd.metaCatalog.appearance.find(a => a.id === meta?.appearance);
-  if (skin) player.color = skin.color;
-  world = { bullets: [], enemies: [], kills: {}, mutators: mutatorIds, mods: computeMods(mutatorIds) };
+  const appearance = gd.metaCatalog.appearance.find(a => a.id === meta?.appearance);
+  if (appearance) player.color = appearance.color;
+  world = {
+    bullets: [], enemies: [], kills: {}, cheated: false,
+    mutators: mutatorIds, mutatorEffects: computeMutatorEffects(mutatorIds),
+  };
   ws = createWaveState();
   cam = createCamera();
   runReported = false;
 }
 
 function beginRun(startItemMetaIds, mutatorIds) {
-  newRunShell(mutatorIds);
+  if (user && hasSave) { api.deleteSave(); hasSave = false; updateMenuUi(); } // a new run abandons the suspended one
+  newRunShell(JOB_ID, mutatorIds);
   for (const metaId of startItemMetaIds) {
     const entry = gd.metaCatalog.startingItems.find(e => e.id === metaId);
     const item = entry && catalogItem(entry.itemId);
@@ -86,17 +90,17 @@ function beginRun(startItemMetaIds, mutatorIds) {
   }
   recomputeStats(player);
   player.hp = player.stats.maxHp;
-  startWave(ws, 1, world.mods);
+  startWave(ws, 1, world.mutatorEffects);
   setState(State.PLAYING);
 }
 
 async function resumeRun() {
   const res = await api.loadSave();
   if (!res.ok) { hasSave = false; updateMenuUi(); return; }
-  await api.deleteSave(); // consumed on resume (ADR 0001)
-  hasSave = false;
   const s = res.data;
-  newRunShell(s.mutators ?? []);
+  newRunShell(JOBS[s.jobId] ? s.jobId : JOB_ID, s.mutators ?? []);
+  world.kills = s.kills ?? {};
+  world.cheated = s.cheated ?? false;
   player.level = s.level;
   player.xp = s.xp;
   player.money = s.money;
@@ -111,7 +115,7 @@ async function resumeRun() {
   enterShop();
 }
 
-function snapshot() {
+function captureSave() {
   return {
     wave: ws.wave,
     jobId: player.jobId,
@@ -121,6 +125,8 @@ function snapshot() {
     hp: player.hp,
     items: player.inventory.slots.map(i => (i ? i.id : null)),
     mutators: world.mutators,
+    kills: world.kills,
+    cheated: world.cheated,
   };
 }
 
@@ -130,12 +136,14 @@ function enterShop() {
   el('next-wave-btn').textContent = `Start Wave ${ws.wave + 1}`;
   const rerender = () => renderShop(shopStock, player, { onChange: rerender });
   rerender();
-  if (user) { api.saveRun(snapshot()); hasSave = true; } // shop autosave (accounts only)
+  if (user) { api.saveRun(captureSave()); hasSave = true; } // shop autosave (accounts only)
   setState(State.SHOP);
 }
 
 function nextWave() {
-  startWave(ws, ws.wave + 1, world.mods);
+  // Starting the wave consumes the save: a wave underway can never be retried (ADR 0001).
+  if (user && hasSave) { api.deleteSave(); hasSave = false; }
+  startWave(ws, ws.wave + 1, world.mutatorEffects);
   setState(State.PLAYING);
 }
 
@@ -144,7 +152,7 @@ async function gameOver() {
   const cleared = ws.wave - 1; // score counts waves cleared, not the wave died in (ADR 0001)
   el('gameover-wave').textContent = `Died on wave ${ws.wave} — highest wave cleared: ${cleared}`;
   el('gameover-earned').textContent = '';
-  if (user) { api.deleteSave(); hasSave = false; } // the run is over; nothing to resume
+  if (user) { api.deleteSave(); hasSave = false; } // backstop — normally consumed at wave start
   updateAuthUi(); // moves the auth box into this panel when logged out
   await submitAndShowScores();
 }
@@ -154,16 +162,18 @@ async function submitAndShowScores() {
   const earnedEl = el('gameover-earned');
   const cleared = ws.wave - 1;
 
-  if (world.mutators.length > 0) {
-    submitEl.textContent = 'Mutated run — no score or Shards earned';
+  if (world.cheated) {
+    submitEl.textContent = 'Debug run — nothing submitted';
   } else if (user && !runReported) {
-    const res = await api.endRun(cleared, world.kills);
+    const res = await api.endRun(cleared, world.kills, world.mutators);
     if (res.ok) {
       runReported = true;
       user.shards = res.data.shards;
       submitEl.textContent = res.data.scoreSubmitted
         ? `Score submitted as ${user.username}`
-        : 'No waves cleared — no score to submit';
+        : world.mutators.length > 0
+          ? 'Mutated run — no leaderboard score'
+          : 'No waves cleared — no score to submit';
       const achNames = res.data.newAchievements
         .map(id => gd.achievements.find(a => a.id === id)?.name)
         .filter(Boolean);
@@ -242,7 +252,7 @@ function openSetup() {
     const picked = itemChecks.filter(c => c.checked).length;
     const overCap = picked > INVENTORY_SIZE;
     warn.textContent = [
-      mutChecks.some(c => c.checked) ? 'Mutated runs earn no score or Shards.' : '',
+      mutChecks.some(c => c.checked) ? 'Mutated runs submit no leaderboard score.' : '',
       overCap ? `At most ${INVENTORY_SIZE} starting items fit your inventory.` : '',
     ].filter(Boolean).join(' ');
     el('begin-btn').disabled = overCap;
@@ -301,7 +311,7 @@ function renderMetaPanel() {
   };
 
   if (metaTab === 'appearance') {
-    // default skin row
+    // default appearance row
     const def = row();
     const defSwatch = document.createElement('div');
     defSwatch.className = 'swatch';
@@ -362,15 +372,8 @@ function renderMetaPanel() {
   }
 }
 
-function criterionProgress(a, counters) {
-  const c = a.criterion;
-  if (c.type === 'bestCleared') return [counters.bestCleared, c.value];
-  if (c.type === 'kills') return [counters.kills[c.enemy] ?? 0, c.value];
-  return [counters.killsTotal, c.value];
-}
-
 function renderAchievements() {
-  const counters = meta?.counters ?? EMPTY_COUNTERS;
+  const counters = meta?.counters ?? emptyCounters();
   const done = new Set(meta?.completedAchievements ?? []);
   el('ach-hint').classList.toggle('hidden', !!user);
   const list = el('ach-list');
@@ -383,7 +386,7 @@ function renderAchievements() {
     name.textContent = a.name;
     const metaLine = document.createElement('div');
     metaLine.className = 'ach-meta';
-    const [have, need] = criterionProgress(a, counters);
+    const [have, need] = criterionProgress(a.criterion, counters);
     const parts = [a.desc, `${Math.min(have, need)}/${need}`];
     const reward = document.createElement('span');
     reward.className = 'ach-reward';
@@ -470,9 +473,10 @@ el('ach-back-btn').addEventListener('click', () => setState(State.MENU));
 window.addEventListener('keydown', e => {
   if (e.code === 'Tab') e.preventDefault(); // keep focus off buttons while playing
   if (DEBUG && state === State.PLAYING) {
-    if (e.code === 'KeyG') player.money += 100;
-    if (e.code === 'KeyK') { world.enemies.length = 0; ws.queue.length = 0; }
-    if (e.code === 'KeyL') gainXp(player, xpForLevel(player.level) - player.xp);
+    // Cheats taint the run: nothing from it is ever submitted (ADR 0001).
+    if (e.code === 'KeyG') { world.cheated = true; player.money += 100; }
+    if (e.code === 'KeyK') { world.cheated = true; world.enemies.length = 0; ws.queue.length = 0; }
+    if (e.code === 'KeyL') { world.cheated = true; gainXp(player, xpForLevel(player.level) - player.xp); }
   }
 });
 
@@ -486,7 +490,7 @@ function update(dt) {
   updateEnemies(world.enemies, player, dt);
 
   bulletsVsEnemies(world.bullets, world.enemies, e => {
-    player.money += Math.round(e.money * (world.mods.moneyMult ?? 1));
+    player.money += Math.round(e.money * (world.mutatorEffects.moneyMult ?? 1));
     world.kills[e.typeId] = (world.kills[e.typeId] ?? 0) + 1;
     gainXp(player, e.xp);
   });
@@ -537,7 +541,7 @@ function frame(now) {
   }
   if (player && state !== State.MENU && state !== State.META && state !== State.ACH) {
     drawWorld(); // SHOP/GAME_OVER keep the world visible behind panels
-    updateHud(player, ws, JOBS[JOB_ID].name);
+    updateHud(player, ws, JOBS[player.jobId].name);
   }
   requestAnimationFrame(frame);
 }

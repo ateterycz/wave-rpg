@@ -1,7 +1,7 @@
 import { STAT_NAMES } from './config.js';
 
-// Shared slot-grid renderer: every inventory on screen (shop stock, player bag
-// in the shop, HUD strip) renders through this one function, so icons,
+// Shared slot-grid renderer: every inventory on screen (shop stock, player
+// inventory in the shop, HUD strip) renders through this one function, so icons,
 // tooltips, and drag behavior are identical everywhere.
 
 let tooltip;

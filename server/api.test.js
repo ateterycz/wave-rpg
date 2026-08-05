@@ -111,17 +111,40 @@ test('auth, runs, saves, meta API', async t => {
       [['carol', 7], ['alice', 5], ['bob', 5], ['alice', 2]]);
   });
 
+  await t.test('mutated run: shards and achievements accrue, but no leaderboard score', async () => {
+    const dave = await json('POST', `${base}/api/register`, { username: 'dave', password: 'password123' });
+    const cookieD = sid(dave);
+    const res = await json('POST', `${base}/api/runs`, { cleared: 6, kills: { grunt: 4 }, mutators: ['horde'] }, cookieD);
+    assert.equal(res.status, 201);
+    const body = await res.json();
+    assert.equal(body.scoreSubmitted, false);
+    // ceil(6 * 0.1) = 1 run payout + first_blood (3) + clear_5 (8)
+    assert.equal(body.earned, 12);
+    assert.deepEqual(body.newAchievements.sort(), ['clear_5', 'first_blood']);
+
+    // the board is unchanged: dave's mutated wave 6 must not appear
+    const top = await (await fetch(`${base}/api/scores/top?limit=10`)).json();
+    assert.ok(!top.some(r => r.username === 'dave'));
+  });
+
+  await t.test('unknown or malformed mutators -> 400', async () => {
+    assert.equal((await json('POST', `${base}/api/runs`, { cleared: 1, mutators: ['nope'] }, cookieA)).status, 400);
+    assert.equal((await json('POST', `${base}/api/runs`, { cleared: 1, mutators: 'horde' }, cookieA)).status, 400);
+  });
+
   await t.test('saves: post, get, delete (consume)', async () => {
     assert.equal((await json('GET', `${base}/api/save`, null, cookieA)).status, 404);
     assert.equal((await json('POST', `${base}/api/save`, { wave: 'x' }, cookieA)).status, 400);
-    const snap = {
+    const save = {
       wave: 3, jobId: 'gunner', level: 4, xp: 10, money: 55, hp: 80,
       items: ['iron_plate', null, 'swift_boots', null, null, null], mutators: [],
+      kills: { grunt: 7 }, cheated: false,
     };
-    assert.equal((await json('POST', `${base}/api/save`, snap, cookieA)).status, 201);
+    assert.equal((await json('POST', `${base}/api/save`, { ...save, kills: { grunt: -1 } }, cookieA)).status, 400);
+    assert.equal((await json('POST', `${base}/api/save`, save, cookieA)).status, 201);
     const got = await json('GET', `${base}/api/save`, null, cookieA);
     assert.equal(got.status, 200);
-    assert.deepEqual(await got.json(), snap);
+    assert.deepEqual(await got.json(), save);
     assert.equal((await json('DELETE', `${base}/api/save`, null, cookieA)).status, 200);
     assert.equal((await json('GET', `${base}/api/save`, null, cookieA)).status, 404);
   });
@@ -134,20 +157,20 @@ test('auth, runs, saves, meta API', async t => {
 
     // buy appearance
     assert.equal((await json('POST', `${base}/api/meta/buy`, { id: 'nope' }, cookieA)).status, 400);
-    const buy = await json('POST', `${base}/api/meta/buy`, { id: 'skin_crimson' }, cookieA);
+    const buy = await json('POST', `${base}/api/meta/buy`, { id: 'appearance_crimson' }, cookieA);
     assert.equal(buy.status, 201);
     assert.equal((await buy.json()).shards, 8);
-    assert.equal((await json('POST', `${base}/api/meta/buy`, { id: 'skin_crimson' }, cookieA)).status, 409);
+    assert.equal((await json('POST', `${base}/api/meta/buy`, { id: 'appearance_crimson' }, cookieA)).status, 409);
 
     // can't afford piercing tip start (40)
     assert.equal((await json('POST', `${base}/api/meta/buy`, { id: 'start_piercing_tip' }, cookieA)).status, 400);
 
     // equip owned / unowned
-    assert.equal((await json('POST', `${base}/api/meta/appearance`, { id: 'skin_crimson' }, cookieA)).status, 200);
-    assert.equal((await json('POST', `${base}/api/meta/appearance`, { id: 'skin_gold' }, cookieA)).status, 400);
+    assert.equal((await json('POST', `${base}/api/meta/appearance`, { id: 'appearance_crimson' }, cookieA)).status, 200);
+    assert.equal((await json('POST', `${base}/api/meta/appearance`, { id: 'appearance_gold' }, cookieA)).status, 400);
     meta = await (await json('GET', `${base}/api/meta`, null, cookieA)).json();
-    assert.equal(meta.appearance, 'skin_crimson');
-    assert.deepEqual(meta.owned, ['skin_crimson']);
+    assert.equal(meta.appearance, 'appearance_crimson');
+    assert.deepEqual(meta.owned, ['appearance_crimson']);
   });
 
   await t.test('logout invalidates session', async () => {

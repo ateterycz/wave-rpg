@@ -7,8 +7,8 @@ export const WORLD = { w: 2400, h: 2400 };
 export const VIEW = { w: 960, h: 640 };
 
 export const INVENTORY_SIZE = 6;
-// Shelf must fit the full catalog PLUS a full player bag: selling an item bought
-// in any earlier wave always has shelf space to return to.
+// Shelf must fit the full catalog PLUS a full player inventory: selling an item
+// bought in any earlier wave always has shelf space to return to.
 export const SHOP_STOCK_SIZE = 14;
 export const SELL_RATIO = 0.5;
 
@@ -64,8 +64,12 @@ export const WAVES = {
   hpScale: n => 1 + 0.12 * n,
   damageScale: n => 1 + 0.06 * n,
   spawnDistance: 620,          // px from player; just beyond the view half-diagonal
+  spawnEdgeMargin: 30,         // px spawns are clamped away from the world border
   enemyHitCooldown: 0.5,       // s between contact hits from the same enemy
 };
+
+// Path wobble for enemies with the wobble flag (runners).
+export const WOBBLE = { freq: 4, amp: 0.6 }; // rad/s oscillation, radians of sway
 
 export const xpForLevel = lvl => Math.floor(20 * Math.pow(lvl, 1.5)); // XP to go lvl -> lvl+1
 
@@ -87,4 +91,5 @@ export const PLAYER = {
   color: '#4da0e4',
   bulletShape: { kind: 'circle', r: 4 },
   bulletColor: '#e8e8ee',
+  muzzleOffset: 6, // px beyond the player radius where bullets spawn
 };

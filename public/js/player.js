@@ -92,7 +92,7 @@ export function updatePlayer(p, dt, move, aimWorld) {
 }
 
 export function drawPlayer(ctx, p) {
-  ctx.fillStyle = p.color ?? PLAYER.color; // appearance skins override via p.color
+  ctx.fillStyle = p.color ?? PLAYER.color; // equipped appearance overrides via p.color
   ctx.beginPath();
   ctx.arc(p.x, p.y, p.shape.r, 0, 2 * Math.PI);
   ctx.fill();

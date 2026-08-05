@@ -88,21 +88,21 @@ test('inventory: move swaps positions, including into empty slots', () => {
   assert.equal(inv.move(0, 9), false); // out of range
 });
 
-test('selling always fits: a fresh full shelf accepts a whole bag of returns', () => {
-  // Buy up a full bag from one wave's shop...
+test('selling always fits: a fresh full shelf accepts a full inventory of returns', () => {
+  // Buy up a full inventory from one wave's shop...
   const firstStock = createShopStock();
-  const bag = createInventory(INVENTORY_SIZE);
-  while (!bag.isFull()) {
+  const playerInv = createInventory(INVENTORY_SIZE);
+  while (!playerInv.isFull()) {
     const idx = firstStock.slots.findIndex(Boolean);
-    assert.equal(transfer(firstStock, idx, bag), true);
+    assert.equal(transfer(firstStock, idx, playerInv), true);
   }
 
   // ...then enter a later wave's shop (recreated with the full catalog on it)
   // and sell everything back. Every single sell must succeed.
   const laterStock = createShopStock();
-  while (bag.count() > 0) {
-    const idx = bag.slots.findIndex(Boolean);
-    assert.equal(transfer(bag, idx, laterStock), true, 'sell must fit on a fresh shelf');
+  while (playerInv.count() > 0) {
+    const idx = playerInv.slots.findIndex(Boolean);
+    assert.equal(transfer(playerInv, idx, laterStock), true, 'sell must fit on a fresh shelf');
   }
 });
 

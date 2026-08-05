@@ -1,11 +1,11 @@
-import { ENEMY_TYPES, WAVES, WORLD } from './config.js';
+import { ENEMY_TYPES, WAVES, WOBBLE, WORLD } from './config.js';
 
 let nextId = 1;
 
-// mods: run-scoped mutator multipliers (enemyHpMult, enemySpeedMult, ...); {} when none.
-export function createEnemy(typeId, x, y, wave, mods = {}) {
+// mutatorEffects: run-scoped multipliers (enemyHpMult, enemySpeedMult, ...); {} when none.
+export function createEnemy(typeId, x, y, wave, mutatorEffects = {}) {
   const t = ENEMY_TYPES[typeId];
-  const hp = Math.max(1, Math.round(t.hp * WAVES.hpScale(wave) * (mods.enemyHpMult ?? 1)));
+  const hp = Math.max(1, Math.round(t.hp * WAVES.hpScale(wave) * (mutatorEffects.enemyHpMult ?? 1)));
   return {
     id: nextId++,
     typeId,
@@ -15,7 +15,7 @@ export function createEnemy(typeId, x, y, wave, mods = {}) {
     hp,
     maxHp: hp,
     damage: Math.round(t.damage * WAVES.damageScale(wave)),
-    speed: t.speed * (mods.enemySpeedMult ?? 1),
+    speed: t.speed * (mutatorEffects.enemySpeedMult ?? 1),
     xp: t.xp,
     money: t.money,
     wobble: !!t.wobble,
@@ -31,7 +31,7 @@ export function updateEnemies(enemies, player, dt) {
     e.hitCd -= dt;
     const ang = Math.atan2(player.y - e.y, player.x - e.x);
     let dir = ang;
-    if (e.wobble) dir += Math.sin(e.t * 4 + e.wobblePhase) * 0.6;
+    if (e.wobble) dir += Math.sin(e.t * WOBBLE.freq + e.wobblePhase) * WOBBLE.amp;
     e.x += Math.cos(dir) * e.speed * dt;
     e.y += Math.sin(dir) * e.speed * dt;
     e.x = Math.max(0, Math.min(WORLD.w, e.x));

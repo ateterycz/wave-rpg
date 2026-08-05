@@ -4,7 +4,7 @@ import { recomputeStats } from './player.js';
 import { renderInventoryGrid } from './inventory-view.js';
 
 // Shop stock is a real inventory: buying moves the item off the shelf into the
-// player's bag, selling moves it back. Restock policy lives in createShopStock().
+// player's inventory, selling moves it back. Restock policy lives in createShopStock().
 export function createShopStock() {
   const stock = createInventory(SHOP_STOCK_SIZE);
   for (const item of ITEMS) stock.add({ ...item });

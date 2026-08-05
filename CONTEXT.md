@@ -15,7 +15,7 @@ A numbered batch of enemies. A wave is cleared when every enemy in it has been s
 _Avoid_: round, level (reserved for character level)
 
 **Save**:
-A suspended run, captured automatically whenever the shop is entered. One per account; resuming consumes it, so death after resuming leaves nothing to retry from.
+A suspended run, captured automatically whenever the shop is entered. One per account; starting the next wave consumes it, so a wave already underway can never be retried.
 _Avoid_: checkpoint, snapshot
 
 ### Character

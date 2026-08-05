@@ -6,8 +6,8 @@ export function createBullet(p, angle, attackDef) {
   const s = p.stats;
   return {
     id: nextId++,
-    x: p.x + Math.cos(angle) * (p.shape.r + 6),
-    y: p.y + Math.sin(angle) * (p.shape.r + 6),
+    x: p.x + Math.cos(angle) * (p.shape.r + PLAYER.muzzleOffset),
+    y: p.y + Math.sin(angle) * (p.shape.r + PLAYER.muzzleOffset),
     vx: Math.cos(angle) * s.bulletSpeed,
     vy: Math.sin(angle) * s.bulletSpeed,
     shape: PLAYER.bulletShape,

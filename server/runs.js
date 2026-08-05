@@ -1,48 +1,37 @@
 const express = require('express');
 const { createRequireAuth } = require('./auth');
 const { GAME_DATA } = require('./game-data');
+const { MAX_WAVE, validKillCounts } = require('./validate');
+const { meetsCriterion, emptyCounters } = require('../public/js/criteria.js');
 
-const MAX_WAVE = 1000;
-const MAX_KILLS = 100000;
+const MUTATOR_IDS = new Set(GAME_DATA.mutators.map(m => m.id));
 
-function meetsCriterion(criterion, counters) {
-  switch (criterion.type) {
-    case 'bestCleared': return counters.bestCleared >= criterion.value;
-    case 'kills': return (counters.kills[criterion.enemy] ?? 0) >= criterion.value;
-    case 'killsTotal': return counters.killsTotal >= criterion.value;
-    default: return false;
-  }
-}
-
-// One call at the end of an unmutated run: submits the score, pays Shards,
-// accumulates lifetime counters, and completes any newly-earned achievements.
-// Mutated runs never call this (ADR 0001).
+// One call at the end of every run: pays Shards, accumulates lifetime counters,
+// and completes newly-earned achievements. The leaderboard score is submitted
+// only for unmutated runs — enforced here, not trusted to the client (ADR 0001).
 function createRunsRouter(db) {
   const router = express.Router();
   const requireAuth = createRequireAuth(db);
 
   router.post('/runs', requireAuth, (req, res) => {
-    const { cleared, kills } = req.body || {};
+    const { cleared, kills, mutators } = req.body || {};
     if (!Number.isInteger(cleared) || cleared < 0 || cleared > MAX_WAVE) {
-      return res.status(400).json({ error: 'cleared must be an integer 0..1000' });
+      return res.status(400).json({ error: `cleared must be an integer 0..${MAX_WAVE}` });
     }
-    const killCounts = {};
-    if (kills !== undefined) {
-      if (typeof kills !== 'object' || kills === null || Array.isArray(kills)) {
-        return res.status(400).json({ error: 'kills must be an object' });
-      }
-      for (const [enemy, n] of Object.entries(kills)) {
-        if (typeof enemy !== 'string' || enemy.length > 40 ||
-            !Number.isInteger(n) || n < 0 || n > MAX_KILLS) {
-          return res.status(400).json({ error: 'invalid kill counts' });
-        }
-        killCounts[enemy] = n;
-      }
+    const killCounts = kills === undefined ? {} : validKillCounts(kills);
+    if (killCounts === null) {
+      return res.status(400).json({ error: 'invalid kill counts' });
     }
+    if (mutators !== undefined &&
+        (!Array.isArray(mutators) || mutators.length > 10 ||
+         !mutators.every(m => typeof m === 'string' && MUTATOR_IDS.has(m)))) {
+      return res.status(400).json({ error: 'invalid mutators' });
+    }
+    const mutated = (mutators ?? []).length > 0;
 
-    // leaderboard score (only if at least one wave was cleared)
+    // leaderboard score: at least one wave cleared, and no mutators (ADR 0001)
     let scoreSubmitted = false;
-    if (cleared >= 1) {
+    if (cleared >= 1 && !mutated) {
       db.prepare('INSERT INTO scores (user_id, wave, created_at) VALUES (?, ?, ?)')
         .run(req.user.id, cleared, Date.now());
       scoreSubmitted = true;
@@ -50,7 +39,7 @@ function createRunsRouter(db) {
 
     // lifetime counters
     const row = db.prepare('SELECT data FROM progress WHERE user_id = ?').get(req.user.id);
-    const counters = row ? JSON.parse(row.data) : { kills: {}, killsTotal: 0, bestCleared: 0 };
+    const counters = row ? JSON.parse(row.data) : emptyCounters();
     for (const [enemy, n] of Object.entries(killCounts)) {
       counters.kills[enemy] = (counters.kills[enemy] ?? 0) + n;
       counters.killsTotal += n;

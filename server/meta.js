@@ -1,6 +1,7 @@
 const express = require('express');
 const { createRequireAuth } = require('./auth');
 const { GAME_DATA } = require('./game-data');
+const { emptyCounters } = require('../public/js/criteria.js');
 
 const CATALOG = new Map(
   [...GAME_DATA.metaCatalog.appearance, ...GAME_DATA.metaCatalog.startingItems]
@@ -29,7 +30,7 @@ function createMetaRouter(db) {
       owned,
       completedAchievements: completed,
       unlockedMutators,
-      counters: progressRow ? JSON.parse(progressRow.data) : { kills: {}, killsTotal: 0, bestCleared: 0 },
+      counters: progressRow ? JSON.parse(progressRow.data) : emptyCounters(),
     });
   });
 

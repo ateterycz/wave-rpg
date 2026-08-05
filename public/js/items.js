@@ -1,5 +1,5 @@
-// Inventory is the shared primitive: the player's bag and the shop's stock are
-// both instances, and buying/selling are transfers between them. Slots are
+// Inventory is the shared primitive: the character's inventory and the shop's
+// stock are both instances, and buying/selling are transfers between them. Slots are
 // positional (null = empty) so items can be rearranged; arrangement never
 // affects gameplay.
 export function createInventory(capacity) {

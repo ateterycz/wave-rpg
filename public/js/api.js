@@ -17,10 +17,11 @@ export const me = () => call('GET', '/api/me');
 export const topScores = (limit = 10) => call('GET', `/api/scores/top?limit=${limit}`);
 
 // End-of-run report: score + Shard payout + achievement progress in one call.
-// Never called for mutated runs (ADR 0001).
-export const endRun = (cleared, kills) => call('POST', '/api/runs', { cleared, kills });
+// Called for every run; the server withholds the leaderboard score when any
+// mutator was active (ADR 0001).
+export const endRun = (cleared, kills, mutators) => call('POST', '/api/runs', { cleared, kills, mutators });
 
-export const saveRun = snapshot => call('POST', '/api/save', snapshot);
+export const saveRun = save => call('POST', '/api/save', save);
 export const loadSave = () => call('GET', '/api/save');
 export const deleteSave = () => call('DELETE', '/api/save');
 
