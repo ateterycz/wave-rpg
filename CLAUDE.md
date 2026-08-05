@@ -9,5 +9,5 @@ See `CONTEXT.md` for the domain glossary (use its canonical terms in code and co
 
 ## Commands
 
-- `npm start` — run the server (binds loopback + Radmin VPN; override with `HOSTS`/`PORT` env vars)
+- `npm start` — run the server (binds loopback; override with `HOSTS`/`PORT` env vars)
 - `npm test` — full suite (API, game logic, headless gameplay simulation)
